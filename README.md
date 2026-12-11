@@ -1,5 +1,7 @@
 # Driver Drowsiness Detection using Computer Vision and Deep Learning
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/novaivo/driver-drowsiness-detection/blob/main/notebooks/train_colab.ipynb)
+
 Semester project for the **Artificial Neural Networks and Deep Learning** course, Department of AI, NUTECH.
 Instructor: Syed Qasim Safeer Gardezi.
 
@@ -137,7 +139,7 @@ Preprocessing: grayscale, resize to 64×64, scale to [0, 1]. Training augmentati
 ## Training & evaluation
 
 ### Option A: Google Colab (recommended, free GPU)
-Open `notebooks/train_colab.ipynb` in Colab, set the runtime to **T4 GPU**, put your repo URL in the first code cell and choose **Run all**.
+Click the **Open in Colab** badge at the top (or open `notebooks/train_colab.ipynb` in Colab), set the runtime to **T4 GPU**, put your repo URL in the first code cell and choose **Run all**.
 It trains both models, evaluates them, draws Grad-CAM, compares them and downloads `trained_outputs.zip`.
 Unzip that file inside the repo folder on your laptop.
 
