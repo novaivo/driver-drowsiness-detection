@@ -108,7 +108,7 @@ driver-drowsiness-detection/
 Requires **Python 3.10–3.12** (3.11 recommended) and a webcam.
 
 ```powershell
-git clone https://github.com/YOUR_USERNAME/driver-drowsiness-detection.git
+git clone https://github.com/novaivo/driver-drowsiness-detection.git
 cd driver-drowsiness-detection
 python -m venv .venv
 .venv\Scripts\activate
