@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Data and large artefacts (dataset is downloaded, models are produced by training)
+/data/
+models/*
+!models/.gitkeep
+!models/*.tflite
+!models/README.md
+results/sessions/
+results/**/split.json
+results/**/test_probs.npy
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,62 @@
+# ---------------------------------------------------------------
+# Driver Drowsiness Detection - single source of truth for settings
+# Every script reads this file, so experiments are reproducible.
+# Override any value from the CLI with:  --set train.epochs=20
+# ---------------------------------------------------------------
+
+seed: 42
+
+data:
+  root: data/mrlEyes_2018_01       # folder that contains the MRL images (searched recursively)
+  img_size: 64                     # CNN input is img_size x img_size x 1 (grayscale)
+  val_subjects: 0.15               # fraction of *subjects* (people) used for validation
+  test_subjects: 0.15              # fraction of *subjects* used for testing (subject-disjoint)
+  max_per_subject: null            # e.g. 600 to train on a smaller subset; null = use all
+  batch_size: 128
+
+train:
+  epochs: 15
+  learning_rate: 0.001
+  early_stopping_patience: 4
+  augment: true                    # flips, brightness/contrast, small rotations & zoom
+  use_class_weights: true
+  fine_tune_epochs: 5              # MobileNetV2 only: second phase with top layers unfrozen
+  fine_tune_lr: 0.0001
+
+models:
+  cnn:
+    filters: [32, 64, 128]
+    dense_units: 128
+    dropout: 0.4
+  mobilenet:
+    input_size: 96                 # 64x64 eye crop is upscaled to 96x96 for MobileNetV2
+    alpha: 0.35                    # width multiplier (small & fast)
+    trainable_top_layers: 30       # layers unfrozen during fine-tuning
+    weights: imagenet              # pre-trained weights (null = random init, for tests only)
+
+paths:
+  models_dir: models
+  results_dir: results
+
+app:
+  camera_index: 0
+  model_path: models/cnn.tflite    # .tflite (fast) or .keras
+  frame_width: 960
+  # --- eye-closure decision ---
+  closed_prob_threshold: 0.5       # default; replaced by personal calibration when available
+  cnn_weight: 0.7                  # fused score = w * CNN + (1 - w) * EAR score
+  closed_seconds_alarm: 1.5        # continuous closure longer than this -> ALARM
+  escalate_after_seconds: 3.0      # alarm lasting this long -> LOUD alarm
+  # --- PERCLOS (percentage of eye closure over a rolling window) ---
+  perclos_window_seconds: 60
+  perclos_warning: 0.15            # > 15 % of time with closed eyes -> WARNING
+  # --- yawning (mouth aspect ratio) ---
+  yawn_mar_ratio: 2.2              # MAR above (baseline x ratio) counts as mouth wide open
+  yawn_mar_min: 0.5                # ...but never below this absolute MAR (talking stays below)
+  yawn_min_seconds: 1.0            # mouth must stay open this long to count as a yawn
+  yawn_window_seconds: 300
+  yawn_warning_count: 3            # this many yawns in the window -> WARNING
+  # --- personal calibration ---
+  calibration_seconds: 8
+  sound: true
+  log_dir: results/sessions
