@@ -1,0 +1,8 @@
+condition,value,n,accuracy
+glasses,no glasses,7818,0.9857
+glasses,glasses,2258,0.7861
+lighting,bad light,9017,0.9362
+lighting,good light,1059,0.9811
+reflections,no reflection,8807,0.9616
+reflections,small reflection,898,0.8775
+reflections,big reflection,371,0.6038

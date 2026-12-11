@@ -1,0 +1,59 @@
+{
+  "model": "mobilenet",
+  "n_test": 10076,
+  "accuracy": 0.9409487892020643,
+  "precision_closed": 0.922522873272338,
+  "recall_closed": 0.9600891410048622,
+  "f1_closed": 0.9409312022237665,
+  "f1_macro": 0.9409487839673252,
+  "params": 412770,
+  "roc_auc": 0.9827679511758288,
+  "tflite_ms": 1.957,
+  "tflite_size_mb": 0.563,
+  "keras_ms": 173.546,
+  "keras_size_mb": 4.55,
+  "per_condition": [
+    {
+      "condition": "glasses",
+      "value": "no glasses",
+      "n": 7818,
+      "accuracy": 0.9856740854438475
+    },
+    {
+      "condition": "glasses",
+      "value": "glasses",
+      "n": 2258,
+      "accuracy": 0.7860938883968114
+    },
+    {
+      "condition": "lighting",
+      "value": "bad light",
+      "n": 9017,
+      "accuracy": 0.9362315626039702
+    },
+    {
+      "condition": "lighting",
+      "value": "good light",
+      "n": 1059,
+      "accuracy": 0.9811142587346553
+    },
+    {
+      "condition": "reflections",
+      "value": "no reflection",
+      "n": 8807,
+      "accuracy": 0.9616214374929034
+    },
+    {
+      "condition": "reflections",
+      "value": "small reflection",
+      "n": 898,
+      "accuracy": 0.8775055679287305
+    },
+    {
+      "condition": "reflections",
+      "value": "big reflection",
+      "n": 371,
+      "accuracy": 0.6037735849056604
+    }
+  ]
+}

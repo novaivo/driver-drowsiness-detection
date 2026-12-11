@@ -5,8 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 ### To do
-- Train both models on the full MRL dataset (Colab) and fill in the README results table.
-- Run the system test checklist (lighting, glasses, blinking, no face) and record the observations.
+- Run the system test checklist on the webcam app (lighting, glasses, blinking, no face) and record the observations in the README.
+
+## [1.1.0] - 2026-12-12
+### Added
+- Trained models `models/cnn.tflite` and `models/mobilenet.tflite` (Colab, T4 GPU, TensorFlow 2.21).
+- Full evaluation results: training curves, confusion matrices, classification reports, per-condition accuracy, Grad-CAM and the model comparison.
+- README results section with key findings; `docs/report_results.md` written for the project report.
+- "Open in Colab" badge in the README.
+
+### Results
+- Custom CNN: 98.63 % accuracy and 99.17 % recall on closed eyes (subject-disjoint test set, 10,076 images).
+- MobileNetV2: 94.09 % accuracy.
+
+### Fixed
+- Colab notebook: sets `PYTHONPATH`, stops at the first failing step and streams training logs live.
 
 ## [1.0.0] - 2026-12-11
 ### Added

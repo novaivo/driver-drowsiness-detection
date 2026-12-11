@@ -1,0 +1,12 @@
+{
+  "model": "cnn",
+  "params": 304546,
+  "epochs_run": 15,
+  "best_val_loss": 0.04703328385949135,
+  "best_val_accuracy": 0.9849861860275269,
+  "train_minutes": 36.45,
+  "keras_path": "/content/driver-drowsiness-detection/models/cnn.keras",
+  "tflite_path": "/content/driver-drowsiness-detection/models/cnn.tflite",
+  "split_mode": "subject-disjoint",
+  "tensorflow": "2.21.0"
+}

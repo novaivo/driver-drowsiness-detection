@@ -37,7 +37,7 @@ The proposal asked for a CNN eye-state classifier with a webcam warning. This pr
 | **Personal calibration** (8 s) | Learns *your* normal eye opening, so glasses or narrow eyes do not cause false alarms |
 | **Escalating alerts** | Warning chime → repeated beep → loud alarm with a flashing screen |
 | **Session report** | After each drive: timeline graph, blinks/min, longest closure, alarm count |
-| **TFLite export** | Model is about 0.3 MB and runs under 1 ms per eye on a laptop CPU |
+| **TFLite export** | The CNN is 0.32 MB and takes about 4 ms per eye on a CPU (measured on Colab) |
 
 ---
 
@@ -190,12 +190,46 @@ Every threshold can be changed without editing code, for example:
 
 ## Results
 
-> Fill in after training (copy from `results/comparison.md`). No accuracy is assumed in advance.
+Both models were trained on Google Colab (T4 GPU, TensorFlow 2.21) and evaluated on a **held-out, subject-disjoint test set of 10,076 images** from people the models never saw during training. "Closed" is the positive class.
 
-| Model | Accuracy | Recall (closed) | F1 (closed) | Params | TFLite size | CPU latency |
-|---|---|---|---|---|---|---|
-| Custom CNN | – | – | – | ~0.30 M | ~0.3 MB | – |
-| MobileNetV2 (α = 0.35) | – | – | – | ~0.41 M | – | – |
+| Model | Accuracy | Precision (closed) | Recall (closed) | F1 (closed) | ROC-AUC | Params | TFLite size | CPU latency* |
+|---|---|---|---|---|---|---|---|---|
+| **Custom CNN** | **98.63 %** | **98.06 %** | **99.17 %** | **98.61 %** | **0.9994** | 304,546 | 0.32 MB | 4.30 ms |
+| MobileNetV2 (α = 0.35) | 94.09 % | 92.25 % | 96.01 % | 94.09 % | 0.9828 | 412,770 | 0.56 MB | 1.96 ms |
+
+\*Single image, TFLite, Colab CPU. Training took about 36 minutes per model.
+
+<p align="center"><img src="results/comparison.png" width="70%" alt="CNN vs MobileNetV2"></p>
+
+### Accuracy by capture condition (test set)
+
+| Condition | n | Custom CNN | MobileNetV2 |
+|---|---|---|---|
+| No glasses | 7,818 | 99.62 % | 98.57 % |
+| Glasses | 2,258 | 95.22 % | 78.61 % |
+| Bad lighting | 9,017 | 98.55 % | 93.62 % |
+| Good lighting | 1,059 | 99.34 % | 98.11 % |
+| No reflection | 8,807 | 98.99 % | 96.16 % |
+| Small reflection | 898 | 99.00 % | 87.75 % |
+| Big reflection | 371 | 89.22 % | 60.38 % |
+
+### Key findings
+
+1. **The small custom CNN beats MobileNetV2** by 4.5 points of accuracy, with 26 % fewer parameters. ImageNet features come from colour photos of objects, and they transfer poorly to small grayscale infrared eye crops. A purpose-built network learns the eyelid shape directly.
+2. **Recall for closed eyes is 99.17 %.** For a safety system this matters most: fewer than 1 in 100 closed eyes are missed.
+3. **No over-fitting.** Training and validation curves end close together (98.8 % vs 98.3 %). One validation spike at epoch 5 was recovered by the next epoch, and the learning-rate scheduler stabilised the rest of training.
+4. **Glasses and strong reflections are the hardest cases.** Accuracy drops to 95.2 % with glasses and 89.2 % with big reflections. Grad-CAM shows why: on correct predictions the network focuses on the eyelid and iris, but on most mistakes its attention is drawn to bright glare spots on the lens.
+5. **MobileNetV2 was still improving when training stopped.** In the curves its accuracy jumps once fine-tuning starts (epoch 14), so more fine-tuning epochs would probably narrow the gap.
+
+| Custom CNN: training curves | Custom CNN: confusion matrix |
+|---|---|
+| <img src="results/cnn/curves.png" alt="CNN curves"> | <img src="results/cnn/confusion_matrix.png" alt="CNN confusion matrix"> |
+
+<p align="center"><img src="results/cnn/gradcam.png" width="85%" alt="Grad-CAM for the custom CNN"><br><em>Grad-CAM (custom CNN): the top rows are correct predictions focused on the eyelid and iris; red titles are mistakes, mostly on glare from glasses.</em></p>
+
+MobileNetV2 graphs: [curves](results/mobilenet/curves.png) · [confusion matrix](results/mobilenet/confusion_matrix.png) · [Grad-CAM](results/mobilenet/gradcam.png). The full numbers are in `results/<model>/metrics.json` and `classification_report.txt`.
+
+The live app uses **`models/cnn.tflite`** by default, and both trained models are included in this repository, so the demo runs without retraining.
 
 ### System test checklist (from the proposal)
 

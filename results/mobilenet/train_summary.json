@@ -1,0 +1,12 @@
+{
+  "model": "mobilenet",
+  "params": 412770,
+  "epochs_run": 18,
+  "best_val_loss": 0.10260801762342453,
+  "best_val_accuracy": 0.9595680236816406,
+  "train_minutes": 36.13,
+  "keras_path": "/content/driver-drowsiness-detection/models/mobilenet.keras",
+  "tflite_path": "/content/driver-drowsiness-detection/models/mobilenet.tflite",
+  "split_mode": "subject-disjoint",
+  "tensorflow": "2.21.0"
+}
