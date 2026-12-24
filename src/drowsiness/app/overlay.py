@@ -51,33 +51,70 @@ def draw_status(img, state) -> None:
 
 
 def draw_hints(img) -> None:
-    s = "q quit   c recalibrate   d details"
+    s = "Q quit   C recalibrate   D details"
     (tw, _), _ = cv2.getTextSize(s, FONT, 0.42, 1)
     text(img, s, (img.shape[1] - tw - 16, 36), 0.42, MUTED)
 
 
+def _bar(img, x0, x1, y, frac, color, marker=None, h=8):
+    """Rounded progress bar with an optional threshold tick."""
+    cv2.line(img, (x0, y), (x1, y), (62, 62, 62), h, AA)
+    if frac > 0:
+        fx = int(x0 + (x1 - x0) * min(1.0, frac))
+        cv2.line(img, (x0, y), (max(x0 + 1, fx), y), color, h, AA)
+    if marker is not None:
+        mx = int(x0 + (x1 - x0) * min(1.0, marker))
+        cv2.line(img, (mx, y - h), (mx, y + h), WHITE, 2, AA)
+
+
 def draw_metrics(img, state, fps: float) -> None:
     h, w = img.shape[:2]
-    y0 = h - 58
-    rounded_rect(img, (16, y0), (w - 16, h - 14), DARK, 14, alpha=0.7)
-    # eye-closure score bar with the personal threshold marker
-    bx0, bx1, by = 34, 34 + 180, y0 + 30
-    text(img, "EYES " + ("CLOSED" if state.eyes_closed else "OPEN"), (bx0, y0 + 20), 0.42, MUTED)
-    cv2.line(img, (bx0, by), (bx1, by), (70, 70, 70), 6, AA)
-    if not np.isnan(state.score):
-        fill = int(bx0 + (bx1 - bx0) * min(1.0, state.score))
-        cv2.line(img, (bx0, by), (max(bx0 + 1, fill), by), LEVEL_COLORS[2 if state.eyes_closed else 0], 6, AA)
-    tx = int(bx0 + (bx1 - bx0) * state.threshold)
-    cv2.line(img, (tx, by - 7), (tx, by + 7), WHITE, 2, AA)
+    ph = 92
+    y0 = h - ph - 14
+    rounded_rect(img, (16, y0), (w - 16, h - 14), DARK, 16, alpha=0.78)
 
-    items = [("PERCLOS", f"{state.perclos:.0%}"), ("YAWNS", str(state.yawns_recent)),
-             ("BLINKS", str(state.blinks)), ("CLOSED", f"{state.closed_for:.1f}s"), ("FPS", f"{fps:.0f}")]
-    x = bx1 + 40
-    step = max(80, (w - 32 - x) // len(items))
-    for label, val in items:
-        text(img, label, (x, y0 + 20), 0.42, MUTED)
-        text(img, val, (x, y0 + 40), 0.58, WHITE, 1)
+    # --- left: eye + mouth gauges --------------------------------------------
+    bx0, bx1 = 36, 236
+    eyes_col = LEVEL_COLORS[2] if state.eyes_closed else LEVEL_COLORS[0]
+    text(img, "EYES", (bx0, y0 + 26), 0.42, MUTED)
+    text(img, "CLOSED" if state.eyes_closed else "OPEN", (bx1 - 52, y0 + 26), 0.42, eyes_col, 1)
+    score = 0.0 if np.isnan(state.score) else state.score
+    _bar(img, bx0, bx1, y0 + 38, score, eyes_col, state.threshold)
+
+    mouth_col = LEVEL_COLORS[1] if state.mouth_open else LEVEL_COLORS[0]
+    text(img, "MOUTH", (bx0, y0 + 62), 0.42, MUTED)
+    text(img, "YAWNING" if state.mouth_open else "CLOSED", (bx1 - 62, y0 + 62), 0.42, mouth_col, 1)
+    ythr = max(state.yawn_threshold, 1e-3)
+    _bar(img, bx0, bx1, y0 + 74, state.mar / (ythr * 1.6), mouth_col, 1 / 1.6)
+
+    # --- right: stat columns ---------------------------------------------------
+    items = [("PERCLOS", f"{state.perclos:.0%}", LEVEL_COLORS[1] if state.perclos > 0.15 else WHITE),
+             ("YAWNS", str(state.yawns_recent), LEVEL_COLORS[1] if state.yawns_recent else WHITE),
+             ("BLINKS", str(state.blinks), WHITE),
+             ("CLOSED", f"{state.closed_for:.1f}s", LEVEL_COLORS[2] if state.closed_for > 0.5 else WHITE),
+             ("FPS", f"{fps:.0f}", MUTED)]
+    x = bx1 + 36
+    step = max(78, (w - 40 - x) // len(items))
+    for i, (label, val, col) in enumerate(items):
+        if i:
+            cv2.line(img, (x - 14, y0 + 18), (x - 14, y0 + ph - 18), (70, 70, 70), 1, AA)
+        text(img, label, (x, y0 + 32), 0.42, MUTED)
+        text(img, val, (x, y0 + 66), 0.85, col, 2)
         x += step
+
+
+def draw_yawn_toast(img, state) -> None:
+    """Small banner while a yawn is being timed / has just been counted."""
+    if not state.mouth_open or state.calibrating:
+        return
+    h, w = img.shape[:2]
+    label = "YAWN DETECTED" if state.yawn_progress >= 1.0 else "Yawning..."
+    (tw, _), _ = cv2.getTextSize(label, FONT, 0.6, 2)
+    cw = max(tw + 40, 190)
+    x0, y0 = (w - cw) // 2, 16
+    rounded_rect(img, (x0, y0), (x0 + cw, y0 + 54), DARK, 16, alpha=0.8)
+    text(img, label, (x0 + (cw - tw) // 2, y0 + 26), 0.6, LEVEL_COLORS[1], 2)
+    _bar(img, x0 + 20, x0 + cw - 20, y0 + 40, state.yawn_progress, LEVEL_COLORS[1], h=5)
 
 
 def draw_border(img, level: int) -> None:
@@ -125,6 +162,7 @@ def render(img, state, face, fps: float, details: bool) -> np.ndarray:
     draw_border(img, state.level)
     draw_status(img, state)
     draw_hints(img)
+    draw_yawn_toast(img, state)
     if details:
         draw_details(img, face)
     if state.calibrating:

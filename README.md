@@ -96,7 +96,7 @@ driver-drowsiness-detection/
 │   ├── inference/eye_classifier.py # runs the .tflite / .keras model
 │   ├── inference/monitor.py      # calibration, fusion, PERCLOS, yawns, alert levels
 │   └── app/                      # main.py (loop), overlay.py (HUD), alerts.py, session.py
-├── tests/                        # 19 pytest tests (logic, data, UI rendering, end-to-end)
+├── tests/                        # 20 pytest tests (logic, data, UI rendering, end-to-end)
 ├── models/                       # trained models go here
 ├── results/                      # graphs, metrics and session reports
 ├── CHANGELOG.md
@@ -249,7 +249,7 @@ The live app uses **`models/cnn.tflite`** by default, and both trained models ar
 ## Tests & reproducibility
 
 ```powershell
-pytest              # 19 tests: monitor logic, data split, features, UI rendering, end-to-end training
+pytest              # 20 tests: monitor logic, data split, features, UI rendering, end-to-end training
 pytest -m "not slow"  # skip the training smoke test
 ```
 
@@ -279,5 +279,7 @@ pytest -m "not slow"  # skip the training smoke test
 5. Sandler, M. et al. (2018). *MobileNetV2: Inverted Residuals and Linear Bottlenecks*. CVPR.
 6. Selvaraju, R. et al. (2017). *Grad-CAM: Visual Explanations from Deep Networks*. ICCV.
 7. Kartynnik, Y. et al. (2019). *Real-time Facial Surface Geometry from Monocular Video on Mobile GPUs*. (MediaPipe Face Mesh)
+
+The final project report is in [docs/Final_Project_Report.pdf](docs/Final_Project_Report.pdf).
 
 See [CHANGELOG.md](CHANGELOG.md) for the version history. Licensed under MIT.
