@@ -44,6 +44,9 @@ class MonitorState:
     blinks: int
     level: int
     reasons: list = field(default_factory=list)
+    mar: float = 0.0                 # smoothed mouth aspect ratio
+    yawn_threshold: float = 0.0
+    yawn_progress: float = 0.0       # 0..1 while a yawn is being timed
 
     @property
     def level_name(self) -> str:
@@ -63,6 +66,8 @@ class DrowsinessMonitor:
         self._closed_since: float | None = None
         self._mouth_since: float | None = None
         self._yawn_counted = False
+        self._mouth_last_open: float | None = None
+        self._mar_buf: deque = deque(maxlen=5)
         self._history: deque = deque()          # (t, closed) for PERCLOS
         self._yawns: deque = deque()            # yawn timestamps
         self._alarm_since: float | None = None
@@ -80,7 +85,7 @@ class DrowsinessMonitor:
         if len(data) >= 5:
             p, ear, mar = data[:, 0], data[:, 1], data[:, 2]
             self.ear_open = float(np.median(ear))
-            self.mar_closed = float(np.median(mar))
+            self.mar_closed = float(np.clip(np.median(mar), 0.0, 0.15))   # ignore talking during calibration
             fused = self.fuse(p, ear)
             # Threshold sits well above the user's own open-eye score
             self.threshold = float(np.clip(np.mean(fused) + 3 * np.std(fused) + 0.15, 0.45, 0.85))
@@ -95,7 +100,8 @@ class DrowsinessMonitor:
         return self.w * np.asarray(p_closed) + (1 - self.w) * self.ear_score(ear)
 
     def yawn_threshold(self) -> float:
-        return max(float(self.cfg.get("yawn_mar_min", 0.5)), self.mar_closed * float(self.cfg["yawn_mar_ratio"]))
+        thr = max(float(self.cfg.get("yawn_mar_min", 0.35)), self.mar_closed * float(self.cfg["yawn_mar_ratio"]))
+        return min(thr, 0.6)
 
     # ------------------------------------------------------------------ main update
     def update(self, t: float, p_closed: float | None, ear: float | None, mar: float | None) -> MonitorState:
@@ -116,7 +122,13 @@ class DrowsinessMonitor:
 
         # ---- eye closure -------------------------------------------------------
         score = float(self.fuse(p_closed, ear)) if face else float("nan")
-        closed = face and score >= self.threshold
+        # Closed if the fused score is high, OR the EAR alone shows a clear drop from the user's
+        # open level (covers webcams/angles where the CNN is unsure). Hysteresis: once closed,
+        # the eye must reopen clearly before the closure timer resets, so flicker cannot hide it.
+        ear_drop = float(self.ear_score(ear)) if face and ear is not None else 0.0
+        enter = face and (score >= self.threshold or ear_drop >= 0.6)
+        stay = face and (score >= 0.75 * self.threshold or ear_drop >= 0.4)
+        closed = bool(stay if self._closed_since is not None else enter)
         if closed:
             if self._closed_since is None:
                 self._closed_since = t
@@ -139,11 +151,30 @@ class DrowsinessMonitor:
         history_span = (self._history[-1][0] - self._history[0][0]) if len(self._history) > 1 else 0.0
 
         # ---- yawns -----------------------------------------------------------
-        mouth_open = face and mar is not None and mar >= self.yawn_threshold()
+        # MAR is smoothed (median of the last few frames) and uses hysteresis plus a short
+        # grace period, so landmark jitter or a brief tracking loss does not cancel a yawn.
+        if face and mar is not None and not math.isnan(mar):
+            self._mar_buf.append(float(mar))
+        elif not face:
+            self._mar_buf.clear()
+        mar_s = float(np.median(self._mar_buf)) if self._mar_buf else 0.0
+        thr = self.yawn_threshold()
+        if self._mouth_since is None:
+            raw_open = face and mar_s >= thr
+        else:                                   # already open: stay open until clearly closed
+            raw_open = face and mar_s >= thr * 0.75
+        if raw_open:
+            self._mouth_last_open = t
+        in_grace = (self._mouth_since is not None and self._mouth_last_open is not None
+                    and t - self._mouth_last_open <= float(self.cfg.get("yawn_grace_seconds", 0.4)))
+        mouth_open = bool(raw_open or in_grace)
+        yawn_progress = 0.0
         if mouth_open:
             if self._mouth_since is None:
                 self._mouth_since, self._yawn_counted = t, False
-            if not self._yawn_counted and t - self._mouth_since >= float(self.cfg["yawn_min_seconds"]):
+            need = float(self.cfg["yawn_min_seconds"])
+            yawn_progress = 1.0 if self._yawn_counted else min(1.0, (t - self._mouth_since) / need)
+            if not self._yawn_counted and t - self._mouth_since >= need:
                 self._yawns.append(t)
                 self._yawn_counted = True
         else:
@@ -170,4 +201,5 @@ class DrowsinessMonitor:
             reasons.append("no face")
 
         return MonitorState(t, False, 1.0, face, score, self.threshold, closed, closed_for, perclos,
-                            bool(mouth_open), len(self._yawns), self.blinks, level, reasons)
+                            bool(mouth_open), len(self._yawns), self.blinks, level, reasons,
+                            mar=mar_s, yawn_threshold=thr, yawn_progress=yawn_progress)

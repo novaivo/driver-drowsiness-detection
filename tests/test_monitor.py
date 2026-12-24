@@ -93,3 +93,13 @@ def test_no_face(cfg):
     mon, t = calibrated(cfg)
     state = mon.update(t, None, None, None)
     assert not state.face and "no face" in state.reasons and state.level == 0
+
+
+def test_yawn_survives_jitter_and_moderate_mar(cfg):
+    mon, t = calibrated(cfg)
+    # moderate yawn (MAR 0.45) with brief dips below threshold
+    for i in range(40):
+        mar = 0.45 if i % 8 else 0.2
+        state = mon.update(t, 0.1, 0.26, mar)
+        t += 0.05
+    assert state.yawns_recent == 1

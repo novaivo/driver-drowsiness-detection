@@ -52,8 +52,9 @@ app:
   perclos_warning: 0.15            # > 15 % of time with closed eyes -> WARNING
   # --- yawning (mouth aspect ratio) ---
   yawn_mar_ratio: 2.2              # MAR above (baseline x ratio) counts as mouth wide open
-  yawn_mar_min: 0.5                # ...but never below this absolute MAR (talking stays below)
-  yawn_min_seconds: 1.0            # mouth must stay open this long to count as a yawn
+  yawn_mar_min: 0.35               # ...but never below this absolute MAR (talking stays below)
+  yawn_min_seconds: 0.8            # mouth must stay open this long to count as a yawn
+  yawn_grace_seconds: 0.4          # short gaps (jitter / tracking loss) do not cancel a yawn
   yawn_window_seconds: 300
   yawn_warning_count: 3            # this many yawns in the window -> WARNING
   # --- personal calibration ---

@@ -12,4 +12,4 @@ inference   - face landmarks, eye classifier, drowsiness state machine
 app         - real-time webcam application (``python -m drowsiness.app.main``)
 """
 
-__version__ = "1.0.0"
+__version__ = "1.2.0"

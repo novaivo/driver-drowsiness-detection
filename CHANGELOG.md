@@ -7,6 +7,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 ### To do
 - Run the system test checklist on the webcam app (lighting, glasses, blinking, no face) and record the observations in the README.
 
+## [1.2.0] - 2026-12-25
+### Added
+- On-screen mouth gauge and "Yawning..." / "YAWN DETECTED" banner.
+- Final project report (`docs/Final_Project_Report.docx` and `.pdf`).
+- Test for yawn detection with signal jitter and a moderate mouth opening.
+
+### Changed
+- Redesigned the bottom metrics panel of the live view.
+- Eye closure now also triggers on a clear EAR drop, with hysteresis so flicker does not reset the closure timer.
+- Yawn detection uses a smoothed MAR, hysteresis and a 0.4 s grace period. Lowered `yawn_mar_min` to 0.35 and `yawn_min_seconds` to 0.8, and capped the yawn threshold at 0.6.
+
 ## [1.1.0] - 2026-12-12
 ### Added
 - Trained models `models/cnn.tflite` and `models/mobilenet.tflite` (Colab, T4 GPU, TensorFlow 2.21).
